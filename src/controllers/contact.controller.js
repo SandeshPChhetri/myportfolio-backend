@@ -1,4 +1,6 @@
-import { transporter } from "../config/mailer.js";
+import { envs } from "../config/envConfig.js";
+// import { transporter } from "../config/mailer.js";
+import { resend } from "../config/mailer_resend.js";
 
 const sendContactEmail = async (req, res) => {
   try {
@@ -49,15 +51,26 @@ const sendContactEmail = async (req, res) => {
 
     // 2. Configure the email
     const mailOptions = {
-      from: process.env.EMAIL_USER,
-      to: process.env.RECEIVER_EMAIL,
+      // from: envs.user,
+      from: envs.email_from,
+      to: envs.receiver,
       replyTo: cleanEmail,
       subject: `Portfolio message from ${cleanName}`,
-      text: `Name: ${cleanName}Email: ${cleanEmail}Message:${cleanMessage}`,
+      text: `Name: ${cleanName} Email: ${cleanEmail} Message:${cleanMessage}`,
     };
 
+    
     // 3. Send the email
-    await transporter.sendMail(mailOptions);
+    // await transporter.sendMail(mailOptions);
+    const {data,error} = await resend.emails.send(mailOptions);
+    if(error){
+      console.error("resend email send error:",error);
+      return res.status(502).json({
+        success:false,
+        message: "Unable to send your message. Please try again later."
+      });
+    }
+    console.log("Email sent:",data.id);
 
     // 4. Send success response
     return res.status(200).json({
